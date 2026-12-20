@@ -2,28 +2,28 @@
 from pathlib import Path
 import pandas as pd
 
-# ========= 路径 =========
-PROJECT_ROOT = Path.home() / "Desktop" / "VA_AI_Project"
-MASTER_FILE = PROJECT_ROOT / "outputs" / "master_data_completed.csv"
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MASTER_FILE = PROJECT_ROOT / "data" / "master_data_completed.csv"
 CLUSTER_FILE = PROJECT_ROOT / "outputs" / "pca_scores_with_clusters_k4.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# ========= 读取 =========
+# Load data
 master = pd.read_csv(MASTER_FILE)
 clustered = pd.read_csv(CLUSTER_FILE)
 
 master.columns = master.columns.str.strip().str.lower()
 clustered.columns = clustered.columns.str.strip().str.lower()
 
-# ========= 合并 =========
+# Join by country and year
 df = master.merge(
     clustered[["country", "year", "cluster", "pc1", "pc2"]],
     on=["country", "year"],
     how="left"
 )
 
-# ========= 选一组关键变量做 cluster summary =========
+# Select indicators for cluster summary statistics
 summary_vars = [
     "gdp_per_capita_usd",
     "rd_gdp",
@@ -41,26 +41,26 @@ summary_vars = [
 
 summary_vars = [c for c in summary_vars if c in df.columns]
 
-# ========= cluster size =========
+# Cluster sizes
 cluster_size = df.groupby("cluster").size().reset_index(name="n_observations")
 cluster_size.to_csv(OUTPUT_DIR / "cluster_size.csv", index=False, encoding="utf-8-sig")
 
-# ========= 均值 summary =========
+# Cluster means
 cluster_mean = df.groupby("cluster")[summary_vars].mean().reset_index()
 cluster_mean.to_csv(OUTPUT_DIR / "cluster_summary_mean.csv", index=False, encoding="utf-8-sig")
 
-# ========= 中位数 summary =========
+# Cluster medians
 cluster_median = df.groupby("cluster")[summary_vars].median().reset_index()
 cluster_median.to_csv(OUTPUT_DIR / "cluster_summary_median.csv", index=False, encoding="utf-8-sig")
 
-# ========= 只看 2024 年，每个 cluster 有哪些国家 =========
+# Export country membership by cluster in 2024
 df_2024 = df[df["year"] == 2024].copy()
 members_2024 = df_2024[["country", "region", "cluster", "pc1", "pc2"]].sort_values(["cluster", "country"])
 members_2024.to_csv(OUTPUT_DIR / "cluster_members_2024.csv", index=False, encoding="utf-8-sig")
 
-# ========= 打印 =========
-print("完成")
-print("输出文件：")
+# Report results
+print("Complete")
+print("Output files:")
 print(" -", OUTPUT_DIR / "cluster_size.csv")
 print(" -", OUTPUT_DIR / "cluster_summary_mean.csv")
 print(" -", OUTPUT_DIR / "cluster_summary_median.csv")
@@ -69,5 +69,5 @@ print(" -", OUTPUT_DIR / "cluster_members_2024.csv")
 print("\n=== Cluster size ===")
 print(cluster_size.to_string(index=False))
 
-print("\n=== Cluster mean summary（前几列） ===")
+print("\n=== Cluster mean summary (first rows) ===")
 print(cluster_mean.head().to_string(index=False))

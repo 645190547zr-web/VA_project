@@ -1,10 +1,10 @@
-// ── File paths (relative to dashboard/) ──
+// Published data files, relative to dashboard/index.html.
 const FILES = {
-  pca:     "data/pca_scores_with_clusters_k4.csv",
-  master:  "data/master_data_completed.csv",
-  means:   "data/cluster_summary_mean.csv",
-  loadings:"data/pca_loadings.csv",
-  variance:"data/pca_explained_variance.csv"
+  pca:     "../data/pca_scores_with_clusters_k4.csv",
+  master:  "../data/master_data_completed.csv",
+  means:   "../data/cluster_summary_mean.csv",
+  loadings:"../data/pca_loadings.csv",
+  variance:"../data/pca_explained_variance.csv"
 };
 
 // These will be filled after loading
@@ -31,7 +31,7 @@ const PAR_FEATURES = [
 ];
 
 async function loadAllData() {
-  // 1. Load both CSV files in parallel
+  // Load the five CSV files in parallel.
   const [pcaRaw, masterRaw, meansRaw, loadingsRaw, varianceRaw] =
     await Promise.all([
       d3.csv(FILES.pca),

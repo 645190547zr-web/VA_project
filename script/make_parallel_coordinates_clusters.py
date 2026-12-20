@@ -2,14 +2,14 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# ========= 路径 =========
-PROJECT_ROOT = Path.home() / "Desktop" / "VA_AI_Project"
-MASTER_FILE = PROJECT_ROOT / "outputs" / "master_data_completed.csv"
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MASTER_FILE = PROJECT_ROOT / "data" / "master_data_completed.csv"
 CLUSTER_FILE = PROJECT_ROOT / "outputs" / "pca_scores_with_clusters_k4.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# ========= 变量 =========
+# Profile indicators
 FEATURES = [
     "gdp_per_capita_usd",
     "rd_gdp",
@@ -23,31 +23,31 @@ FEATURES = [
     "electric_power_kwh_per_capita",
 ]
 
-# ========= 读取 =========
+# Load data
 master = pd.read_csv(MASTER_FILE)
 clustered = pd.read_csv(CLUSTER_FILE)
 
 master.columns = master.columns.str.strip().str.lower()
 clustered.columns = clustered.columns.str.strip().str.lower()
 
-# ========= 合并 cluster =========
+# Join cluster assignments by country and year
 df = master.merge(
     clustered[["country", "year", "cluster"]],
     on=["country", "year"],
     how="left"
 )
 
-# 只保留实际存在的变量
+# Keep indicators present in the input data
 FEATURES = [c for c in FEATURES if c in df.columns]
 
-# ========= 每个 cluster 求均值 =========
+# Calculate mean profiles for each cluster
 cluster_mean = df.groupby("cluster")[FEATURES].mean().reset_index()
 
-# 保存原始均值表
+# Export raw cluster means
 raw_output = OUTPUT_DIR / "parallel_clusters_raw_mean.csv"
 cluster_mean.to_csv(raw_output, index=False, encoding="utf-8-sig")
 
-# ========= 对均值表做 0-1 标准化 =========
+# Min-max scale the cluster means for plotting
 plot_df = cluster_mean.copy()
 
 for col in FEATURES:
@@ -59,11 +59,11 @@ for col in FEATURES:
     else:
         plot_df[col] = (plot_df[col] - min_val) / (max_val - min_val)
 
-# 保存标准化表
+# Export scaled cluster means
 scaled_output = OUTPUT_DIR / "parallel_clusters_scaled_mean.csv"
 plot_df.to_csv(scaled_output, index=False, encoding="utf-8-sig")
 
-# ========= 画平行坐标图 =========
+# Plot parallel coordinates
 plt.figure(figsize=(14, 7))
 
 x = list(range(len(FEATURES)))
@@ -98,11 +98,11 @@ png_output = OUTPUT_DIR / "parallel_clusters_mean.png"
 plt.savefig(png_output, dpi=200)
 plt.close()
 
-print("完成")
-print("输出文件：")
+print("Complete")
+print("Output files:")
 print(" -", raw_output)
 print(" -", scaled_output)
 print(" -", png_output)
 
-print("\n原始 cluster 均值：")
+print("\nRaw cluster means:")
 print(cluster_mean.to_string(index=False))

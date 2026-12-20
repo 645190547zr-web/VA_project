@@ -1,6 +1,7 @@
-const PCA_FILE    = "data/pca_scores_with_clusters_k4.csv";
-const MASTER_FILE = "data/master_data_completed.csv";
-const CLUSTER_SUMMARY_FILE = "data/cluster_summary_mean.csv";
+// Legacy Vega prototype. The current dashboard loads loader.js and charts.js.
+const PCA_FILE    = "../data/pca_scores_with_clusters_k4.csv";
+const MASTER_FILE = "../data/master_data_completed.csv";
+const CLUSTER_SUMMARY_FILE = "../data/cluster_summary_mean.csv";
 
 let pcaData = [];
 let masterData = [];

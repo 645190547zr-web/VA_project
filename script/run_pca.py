@@ -5,17 +5,17 @@ import matplotlib.pyplot as plt
 from sklearn.preprocessing import StandardScaler
 from sklearn.decomposition import PCA
 
-# ========= 路径 =========
-PROJECT_ROOT = Path.home() / "Desktop" / "VA_AI_Project"
-INPUT_FILE = PROJECT_ROOT / "outputs" / "master_data_completed.csv"
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+INPUT_FILE = PROJECT_ROOT / "data" / "master_data_completed.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# ========= 读取 =========
+# Load data
 df = pd.read_csv(INPUT_FILE)
 df.columns = df.columns.str.strip().str.lower()
 
-# ========= 选择 PCA 输入列 =========
+# Select PCA features
 features = [
     "gdp_per_capita_usd",
     "rd_gdp",
@@ -35,11 +35,11 @@ features = [
     "ai_policy_initiatives_new",
 ]
 
-# ========= 复制一份 =========
+# Create a separate feature matrix
 X = df[features].copy()
 
-# ========= 对高度偏态变量做 log1p =========
-# 这一步不是必须，但对你这种跨国数据很有帮助
+# Log-transform selected skewed variables
+# The log1p transform reduces skewness and preserves zero values.
 log_cols = [
     "gdp_per_capita_usd",
     "it_net_secr",
@@ -54,11 +54,11 @@ for col in log_cols:
     if col in X.columns:
         X[col] = np.log1p(X[col])
 
-# ========= 标准化 =========
+# Standardise features
 scaler = StandardScaler()
 X_scaled = scaler.fit_transform(X)
 
-# ========= 先跑完整 PCA，看解释方差 =========
+# Fit PCA to inspect the explained variance of all components
 pca_full = PCA()
 X_pca_full = pca_full.fit_transform(X_scaled)
 
@@ -73,7 +73,7 @@ evr_df = pd.DataFrame({
 
 evr_df.to_csv(OUTPUT_DIR / "pca_explained_variance.csv", index=False, encoding="utf-8-sig")
 
-# ========= 画 scree plot =========
+# Plot explained variance
 plt.figure(figsize=(8, 5))
 plt.plot(range(1, len(explained)+1), explained, marker="o")
 plt.xlabel("Principal Component")
@@ -83,7 +83,7 @@ plt.tight_layout()
 plt.savefig(OUTPUT_DIR / "pca_scree_plot.png", dpi=200)
 plt.close()
 
-# ========= 正式保留前 2 个主成分 =========
+# Retain the first two principal components for visualisation
 pca_2 = PCA(n_components=2)
 scores = pca_2.fit_transform(X_scaled)
 
@@ -92,7 +92,7 @@ scores_df["pc1"] = scores[:, 0]
 scores_df["pc2"] = scores[:, 1]
 scores_df.to_csv(OUTPUT_DIR / "pca_scores.csv", index=False, encoding="utf-8-sig")
 
-# ========= 输出 loadings =========
+# Export component loadings
 loadings_df = pd.DataFrame(
     pca_2.components_.T,
     index=features,
@@ -101,7 +101,7 @@ loadings_df = pd.DataFrame(
 
 loadings_df.to_csv(OUTPUT_DIR / "pca_loadings.csv", index=False, encoding="utf-8-sig")
 
-# ========= 画 PCA 散点图 =========
+# Plot PCA scores
 plt.figure(figsize=(8, 6))
 plt.scatter(scores_df["pc1"], scores_df["pc2"], alpha=0.7)
 plt.xlabel("PC1")
@@ -111,15 +111,15 @@ plt.tight_layout()
 plt.savefig(OUTPUT_DIR / "pca_scatter.png", dpi=200)
 plt.close()
 
-# ========= 打印结果 =========
-print("完成")
-print("输入文件：", INPUT_FILE)
-print("PCA 变量数：", len(features))
-print("\n前10个主成分解释方差：")
+# Report results
+print("Complete")
+print("Input file:", INPUT_FILE)
+print("Number of PCA features:", len(features))
+print("\nExplained variance: first 10 components")
 print(evr_df.head(10).to_string(index=False))
 
-print("\n前2个主成分累计解释方差：", round(cum_explained[1], 4))
-print("\n输出文件：")
+print("\nCumulative explained variance (PC1 and PC2):", round(cum_explained[1], 4))
+print("\nOutput files:")
 print(" -", OUTPUT_DIR / "pca_explained_variance.csv")
 print(" -", OUTPUT_DIR / "pca_scores.csv")
 print(" -", OUTPUT_DIR / "pca_loadings.csv")

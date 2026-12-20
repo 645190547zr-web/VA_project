@@ -2,19 +2,19 @@ from pathlib import Path
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# ========= 路径 =========
-PROJECT_ROOT = Path.home() / "Desktop" / "VA_AI_Project"
-MASTER_FILE = PROJECT_ROOT / "outputs" / "master_data_completed.csv"
+# Project paths
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+MASTER_FILE = PROJECT_ROOT / "data" / "master_data_completed.csv"
 CLUSTER_FILE = PROJECT_ROOT / "outputs" / "pca_scores_with_clusters_k4.csv"
 OUTPUT_DIR = PROJECT_ROOT / "outputs"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-# ========= 你可以改这两个参数 =========
+# Ranking configuration
 YEAR = 2024
 METRIC = "ai_policy_initiatives_new"
-COLOR_BY = "cluster"   # 可选: "cluster" 或 "region"
+COLOR_BY = "cluster"   # Options: "cluster" or "region"
 
-# ========= 指标显示名称 =========
+# Display labels for indicators
 METRIC_LABELS = {
     "top500_rmax_sum_pflops": "TOP500 Rmax Sum (PFLOPS)",
     "top500_systems_count": "TOP500 Systems Count",
@@ -28,38 +28,38 @@ METRIC_LABELS = {
     "mobile_cellular_per100": "Mobile Cellular per 100",
 }
 
-# ========= 读取 =========
+# Load data
 master = pd.read_csv(MASTER_FILE)
 clustered = pd.read_csv(CLUSTER_FILE)
 
 master.columns = master.columns.str.strip().str.lower()
 clustered.columns = clustered.columns.str.strip().str.lower()
 
-# ========= 合并 cluster =========
+# Join cluster assignments by country and year
 df = master.merge(
     clustered[["country", "year", "cluster", "pc1", "pc2"]],
     on=["country", "year"],
     how="left"
 )
 
-# ========= 检查指标 =========
+# Validate the selected indicator
 if METRIC not in df.columns:
-    raise ValueError(f"你选的指标 {METRIC} 不在表里。")
+    raise ValueError(f"Indicator {METRIC} is not present in the input table.")
 
-# ========= 只保留某一年 =========
+# Select observations for the configured year
 df_year = df[df["year"] == YEAR].copy()
 
-# 去掉缺失
+# Exclude records with missing values for this indicator
 df_year = df_year[df_year[METRIC].notna()].copy()
 
-# 排序
+# Sort observations by the selected indicator
 df_year = df_year.sort_values(METRIC, ascending=False).reset_index(drop=True)
 
-# 保存排序表
+# Export the ranking table
 rank_file = OUTPUT_DIR / f"ranking_{METRIC}_{YEAR}.csv"
 df_year.to_csv(rank_file, index=False, encoding="utf-8-sig")
 
-# ========= 颜色 =========
+# Configure colour by cluster or region
 if COLOR_BY == "cluster":
     palette = {
         0: "#4C78A8",
@@ -84,9 +84,9 @@ elif COLOR_BY == "region":
     colors = [region_palette.get(r, "#999999") for r in df_year["region"]]
     legend_items = sorted(df_year["region"].dropna().unique())
 else:
-    raise ValueError("COLOR_BY 只能是 'cluster' 或 'region'")
+    raise ValueError("COLOR_BY must be 'cluster' or 'region'")
 
-# ========= 画图 =========
+# Plot the country ranking
 plt.figure(figsize=(10, 9))
 plt.barh(df_year["country"], df_year[METRIC], color=colors)
 plt.gca().invert_yaxis()
@@ -103,13 +103,13 @@ png_file = OUTPUT_DIR / f"ranking_{METRIC}_{YEAR}_{COLOR_BY}.png"
 plt.savefig(png_file, dpi=200)
 plt.close()
 
-print("完成")
-print("年份：", YEAR)
-print("指标：", METRIC)
-print("颜色：", COLOR_BY)
-print("\n输出文件：")
+print("Complete")
+print("Year:", YEAR)
+print("Indicator:", METRIC)
+print("Colour by:", COLOR_BY)
+print("\nOutput files:")
 print(" -", rank_file)
 print(" -", png_file)
 
-print("\n前10名：")
+print("\nTop 10 countries:")
 print(df_year[["country", METRIC, "cluster", "region"]].head(10).to_string(index=False))

@@ -160,7 +160,7 @@ function renderScatter() {
   svg.selectAll("*").remove();
   const g = svg.append("g").attr("transform", `translate(${SM.l},${SM.t})`);
 
-  // 1. 绘制背景线和轴
+  // Draw grid lines and axes.
   g.append("g").attr("class","grid").attr("transform",`translate(0,${h})`)
     .call(d3.axisBottom(xSc).ticks(5).tickSize(-h).tickFormat(""));
   g.append("g").attr("class","grid")
@@ -170,7 +170,7 @@ function renderScatter() {
   g.append("g").attr("class","axis").attr("transform",`translate(0,${h})`).call(d3.axisBottom(xSc).ticks(5).tickSize(0));
   g.append("g").attr("class","axis").call(d3.axisLeft(ySc).ticks(5).tickSize(0));
 
-  // 2. 定义 Brush (刷选工具)
+  // Define the rectangular brush selection.
   const brush = d3.brush()
     .extent([[0,0],[w,h]])
     .on("end", event => {
@@ -191,10 +191,10 @@ function renderScatter() {
       renderAll(); // 刷选结束，全局联动更新
     });
 
-  // 3. 先添加 Brush 层 (放在底层)
+  // Place the brush beneath interactive data marks.
   g.append("g").attr("class","brush").call(brush);
 
-  // 4. 绘制 Convex Hull (背景色块)
+  // Draw the convex hulls for groups.
   const yd = getYearData();
   d3.group(yd, d => d.cluster).forEach((pts, cl) => {
     if (pts.length < 3) return;
@@ -206,7 +206,7 @@ function renderScatter() {
       .attr("stroke", CLUSTER_COLORS[cl]).attr("stroke-opacity", 0.22);
   });
 
-  // 5. 绘制圆点 (放在顶层，保证点击生效)
+  // Draw the country marks above the brush layer.
   yd.forEach(d => {
     const dimmed   = STATE.brushed != null && !STATE.brushed.has(d.country);
     const selected = STATE.selected.has(d.country);
@@ -225,7 +225,7 @@ function renderScatter() {
       .on("mouseout",  hideTT)
       .on("click", function(e) { 
         e.stopPropagation(); 
-        // 关键：点击圆点时，清除之前的刷选区域，保证“点选”逻辑优先
+        // Clear the brush when a country is selected by clicking.
         if(STATE.brushed) { 
             STATE.brushed = null; 
             d3.select(".brush").call(brush.move, null); // 清除视觉上的刷选框
@@ -588,11 +588,11 @@ function renderTrajectory() {
 // ══════════════════════════════════════════════════════════════════
 // ══════════════════════════════════════════════════════════════════
 //  PANEL 05 — SUMMARY STATISTICS
-//  This is the MANDATORY interaction-triggered analytics component.
+//  Recalculate statistics for the selected subset.
 //  It recomputes every time STATE.brushed or STATE.selected changes.
 // ══════════════════════════════════════════════════════════════════
 
-// The 5 metrics shown in the table (exactly what the assignment asks for)
+// Indicators displayed in the summary table.
 const SUMMARY_METRICS = [
   { key: "ai_publications",           label: "AI Publications (log)" },
   { key: "ai_policy_initiatives_new", label: "AI Policy Initiatives" },
@@ -650,7 +650,7 @@ function renderSummary() {
     };
   });
 
-  // Debug: confirm function is being called
+  // Log the selection state for debugging.
   console.log(`[Panel 05] renderSummary — mode: ${selectionMode}, n: ${selection.length}`);
 
   // ── 4. Build status banner ───────────────────────────────────────
@@ -786,6 +786,6 @@ loadAllData()
         ⚠ Could not load data: ${err.message}<br><br>
         Make sure you started the server with:<br>
         <code>python3 -m http.server 8000</code><br>
-        inside the <code>dashboard/</code> folder.
+        from the project root, then open <code>http://localhost:8000/dashboard/</code>.
       </p>`;
   });
